@@ -9,6 +9,7 @@ import StepImages from './StepImages'
 import StepContact from './StepContact'
 import StepPreview from './StepPreview'
 import { Check } from 'lucide-react'
+import { compressImage } from '@/lib/compressImage'
 
 export interface AdFormData {
   category_id: string
@@ -99,10 +100,10 @@ export default function PostAdWizard({ existingAd }: { existingAd?: Partial<AdFo
 
       // Upload images
       for (let i = 0; i < data.images.length; i++) {
-        const file = data.images[i]
+        const file = await compressImage(data.images[i])
         const ext = file.name.split('.').pop()
         const path = `${user.id}/${adId}/${Date.now()}-${i}.${ext}`
-        const { error: uploadErr } = await supabase.storage.from('ad-images').upload(path, file)
+        const { error: uploadErr } = await supabase.storage.from('ad-images').upload(path, file, { contentType: file.type, cacheControl: '31536000' })
         if (uploadErr) continue
         const { data: urlData } = supabase.storage.from('ad-images').getPublicUrl(path)
         await supabase.from('ad_images').insert({
